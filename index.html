@@ -82,7 +82,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 
   <div class="card" id="mCard">
     <b id="mTitle">Motor sin descargar</b>
-    <div class="k" id="mSub">Se descarga una sola vez (~200 MB con GPU) y después funciona sin internet. Usa Wi-Fi.</div>
+    <div class="k" id="mSub">Se descarga una sola vez (~65 MB) y después funciona sin internet. Usa Wi-Fi.</div>
     <div class="bar" id="mBar" hidden><i id="mBarI"></i></div>
     <button class="btn wide" id="mLoad" style="margin-top:12px">Descargar motor</button>
   </div>
@@ -125,7 +125,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 
 <div class="back" id="cfg" hidden><div class="sheet">
   <h2>Ajustes del motor</h2>
-  <div class="field"><b>Modelo</b><div class="seg" id="mSel"><button data-v="base">Rápido (~77 MB)</button><button data-v="small">Preciso (~250 MB)</button></div></div>
+  <div class="field"><b>Modelo</b><div class="seg" id="mSel"><button data-v="tiny">Ligero (~65 MB)</button><button data-v="base">Normal (~140 MB)</button></div></div>
   <div class="field"><b>Procesador</b><div class="seg" id="gSel"><button data-v="1">GPU (rápido, recomendado)</button><button data-v="0">CPU (lento)</button></div></div>
   <p class="k">Con GPU califica en menos de un segundo. Si tu teléfono no la soporta, el motor cambia solo a CPU (tarda varios segundos).</p>
   <div class="field"><label for="thr"><b>Calificación para pasar: <span id="thrV">70</span></b></label><input id="thr" type="range" min="50" max="95" step="5"></div>
@@ -167,9 +167,12 @@ const PH=CATS.flatMap(([c,t],ci)=>t.split('\n').map(l=>{const [ko,rom,es]=l.spli
 
 /* ---------- ajustes ---------- */
 const LSK='hangeoreum.motor.v1';
-let C={model:'base',gpu:true,thr:70,i:0};
-try{Object.assign(C,JSON.parse(localStorage.getItem(LSK)||'{}'))}catch(e){}
+let C={model:'tiny',gpu:true,thr:70,i:0,v:2};
+try{const s=JSON.parse(localStorage.getItem(LSK)||'{}');if(s.v===2)Object.assign(C,s);else{C.thr=s.thr||70;C.i=s.i||0}}catch(e){}
 const persist=()=>{try{localStorage.setItem(LSK,JSON.stringify(C))}catch(e){}};
+/* si la última carga no terminó (Safari cerró la página), bajar un nivel */
+let crashNote='';
+try{const l=JSON.parse(localStorage.getItem(LSK+'.loading')||'null');if(l){localStorage.removeItem(LSK+'.loading');if(l.model==='base'){C.model='tiny';crashNote='El motor "Normal" fue demasiado pesado para tu teléfono. Cambié a "Ligero".'}else if(l.gpu){C.gpu=false;crashNote='Tu teléfono cerró la página al usar la GPU. Cambié a CPU (más lento, pero estable).'}persist()}}catch(e){}
 let cur=PH[Math.min(C.i,PH.length-1)]||PH[0];
 
 /* ---------- voz del iPhone ---------- */
@@ -182,17 +185,20 @@ function say(t,slow){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtt
 let model=null,proc=null,tok=null,loading=false,prefixIds=null,EOT=null,DEVICE='wasm';
 async function loadEngine(){
   if(loading||model)return;loading=true;
-  const id=C.model==='small'?'onnx-community/whisper-small':'onnx-community/whisper-base';
+  const id='onnx-community/whisper-'+(C.model==='base'?'base':'tiny');
   let device='wasm';
   if(C.gpu&&navigator.gpu){try{if(await navigator.gpu.requestAdapter())device='webgpu'}catch(e){}}
+  /* protección: si la página se cierra mientras carga (memoria), al volver se baja a la opción más ligera */
+  try{localStorage.setItem(LSK+'.loading',JSON.stringify({model:C.model,gpu:C.gpu}))}catch(e){}
   $('#mLoad').disabled=true;$('#mBar').hidden=false;$('#mTitle').textContent='Descargando motor…';
   const files={};
   const progress_callback=p=>{if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let a=0,b=0;for(const k in files){a+=files[k][0];b+=files[k][1]}$('#mBarI').style.width=Math.round(a/b*100)+'%';$('#mSub').textContent=`${(a/1048576).toFixed(0)} de ${(b/1048576).toFixed(0)} MB`}};
-  const dt=d=>d==='webgpu'?{encoder_model:'fp32',decoder_model_merged:'q4'}:{encoder_model:'q8',decoder_model_merged:'q8'};
+  /* GPU solo para la parte pesada (escuchar); la parte que califica va ligera en el procesador */
+  const opts=d=>d==='webgpu'?{dtype:{encoder_model:'fp32',decoder_model_merged:'q8'},device:{encoder_model:'webgpu',decoder_model_merged:'wasm'}}:{dtype:{encoder_model:'q8',decoder_model_merged:'q8'},device:'wasm'};
   try{
     proc=await AutoProcessor.from_pretrained(id,{progress_callback});
-    try{model=await WhisperForConditionalGeneration.from_pretrained(id,{dtype:dt(device),device,progress_callback})}
-    catch(e){if(device!=='webgpu')throw e;console.warn('GPU falló, uso CPU',e);device='wasm';model=await WhisperForConditionalGeneration.from_pretrained(id,{dtype:dt(device),device,progress_callback})}
+    try{model=await WhisperForConditionalGeneration.from_pretrained(id,{...opts(device),progress_callback})}
+    catch(e){if(device!=='webgpu')throw e;console.warn('GPU falló, uso CPU',e);device='wasm';model=await WhisperForConditionalGeneration.from_pretrained(id,{...opts(device),progress_callback})}
     DEVICE=device;
     tok=proc.tokenizer;
     const tid=t=>{const r=tok.encode(t,{add_special_tokens:false});return r.length===1?r[0]:null};
@@ -201,10 +207,12 @@ async function loadEngine(){
     if(prefixIds.some(x=>x==null)||EOT==null)throw new Error('No se encontraron los tokens especiales');
     $('#mTitle').textContent='Preparando motor…';
     try{await teacher(await features(new Float32Array(16000)),tok.encode(' 안녕',{add_special_tokens:false}))}catch(e){console.warn('calentamiento',e)}
+    try{localStorage.removeItem(LSK+'.loading')}catch(e){}
     $('#mTitle').textContent='Motor listo';$('#mSub').textContent=`whisper-${C.model} · ${device==='webgpu'?'GPU':'CPU'} · funciona sin internet`;$('#mBar').hidden=true;$('#mLoad').hidden=true;
     $('#micL').textContent='Toca y di la frase';
     window.__engine={score,transcribe,decode16k,features};
   }catch(e){
+    try{localStorage.removeItem(LSK+'.loading')}catch(x){}
     console.error(e);$('#mTitle').textContent='No se pudo cargar el motor';$('#mSub').textContent=String(e&&e.message||e);$('#mLoad').disabled=false;$('#mLoad').textContent='Reintentar';
   }
   loading=false;
@@ -364,6 +372,7 @@ $('#cfgOk').onclick=()=>{const m=$('#mSel .on').dataset.v,g=$('#gSel .on').datas
 $('#cfg').onclick=e=>{if(e.target.id==='cfg')$('#cfg').hidden=true};
 
 show();
+if(crashNote){$('#mTitle').textContent='Ajusté el motor para tu teléfono';$('#mSub').textContent=crashNote+' Toca Descargar motor otra vez.'}
 window.__test={setPhrase:t=>{cur={ko:t,rom:'',es:'',ci:-1};show()},judgeBuffer,load:loadEngine};
 }
 </script>
