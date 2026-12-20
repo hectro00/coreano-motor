@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="발음">
+<meta name="theme-color" content="#081232">
+<title>Motor de pronunciación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#081232;--bg2:#0f1d47;--card:#14245a;--card2:#1c2f6e;--ink:#eef2fa;--mute:#9fb0d6;--blue:#4d8dff;--red:#ff4d5e;--ok:#27c281;--mid:#f2b33d;--line:#24376f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,"Noto Sans KR",system-ui,sans-serif}
+body{padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.ko{font-family:"Noto Sans KR",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select{font:inherit;font-size:16px}
+h1,h2,p{margin:0}
+main{max-width:640px;margin:0 auto;display:grid;gap:14px}
+.k{color:var(--mute);font-size:14px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.top h1{font:900 clamp(36px,11vw,52px)/1 "Noto Sans KR"}
+.top p{color:var(--mute);margin-top:6px}
+.icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);flex:none}
+.icon svg{width:22px;height:22px}
+.card{background:var(--card);border-radius:20px;padding:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:16px;font-weight:800;font-size:17px;background:var(--blue);color:#fff}
+.btn.ghost{background:var(--card2);color:var(--ink)}.btn.wide{width:100%}.btn[disabled]{opacity:.4;pointer-events:none}
+.btn[hidden]{display:none}
+.bar{height:10px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:10px}
+.bar[hidden]{display:none}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+.phr{text-align:center;display:grid;gap:8px}
+.target{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.s{font-size:40px;font-weight:700;padding:0 4px;border-radius:10px;line-height:1.3}
+.s.g{background:rgba(39,194,129,.2);color:#7cf0bd}.s.m{background:rgba(242,179,61,.22);color:#ffd27a}.s.b{background:rgba(255,77,94,.22);color:#ff9aa4;text-decoration:underline wavy;text-underline-offset:6px}
+.sp{width:14px}
+.rom{color:var(--blue)}.es{color:var(--mute)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nav .k{text-align:center;flex:1}
+.micw{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0}
+.mic{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg)}
+.mic svg{width:40px;height:40px}
+.mic.on{background:var(--red);color:#fff;animation:pulse 1s infinite}
+.mic.busy{opacity:.5}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(255,77,94,.25)}}
+.lvl{width:160px;height:6px;border-radius:9px;background:var(--card2);overflow:hidden}
+.lvl i{display:block;height:100%;width:0;background:var(--red)}
+.res{display:grid;gap:8px}
+.res[hidden]{display:none}
+.big{display:flex;align-items:center;gap:14px}
+.n{font:800 44px Figtree;min-width:96px}
+.n.g{color:var(--ok)}.n.m{color:var(--mid)}.n.b{color:var(--red)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;background:var(--card);font-weight:700;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg)}
+.field{display:grid;gap:6px}
+.field input,.field select{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card2);color:var(--ink);padding:0 12px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.back{position:fixed;inset:0;background:rgba(3,7,20,.7);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.back[hidden]{display:none}
+.sheet{background:var(--bg2);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:20px max(18px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));max-height:90%;overflow-y:auto;display:grid;gap:12px}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;min-height:42px;border-radius:10px;font-weight:700;font-size:14px;color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1 class="ko">발음</h1><p>Motor de pronunciación (prueba). Escucha tu audio dentro del teléfono y califica cada sílaba. Nada se envía a internet.</p></div>
+    <button class="icon" id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+  </div>
+
+  <div class="card" id="mCard">
+    <b id="mTitle">Motor sin descargar</b>
+    <div class="k" id="mSub">Se descarga una sola vez (~200 MB con GPU) y después funciona sin internet. Usa Wi-Fi.</div>
+    <div class="bar" id="mBar" hidden><i id="mBarI"></i></div>
+    <button class="btn wide" id="mLoad" style="margin-top:12px">Descargar motor</button>
+  </div>
+
+  <div class="chips" id="cats"></div>
+
+  <div class="card phr">
+    <div class="target ko" id="tgt"></div>
+    <div class="rom" id="rom"></div>
+    <div class="es" id="es"></div>
+    <div class="row"><button class="btn ghost" id="play">Escuchar</button><button class="btn ghost" id="slow">Lento</button></div>
+    <div class="k" id="voiceInfo"></div>
+  </div>
+
+  <div class="micw">
+    <button class="mic" id="mic" aria-label="Grabar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <div class="lvl"><i id="lvlI"></i></div>
+    <div class="k" id="micL">Descarga el motor para empezar</div>
+  </div>
+
+  <div class="card res" id="res" hidden>
+    <div class="big"><div class="n" id="score">0</div><div><b id="verdict"></b><div class="k" id="detail"></div></div></div>
+    <div class="k" id="heard"></div>
+    <div class="k" id="tips"></div>
+  </div>
+
+  <div class="nav"><button class="btn ghost" id="prev">Anterior</button><div class="k" id="pos"></div><button class="btn ghost" id="next">Siguiente</button></div>
+
+  <details class="card">
+    <summary>Probar mi propia frase</summary>
+    <div class="field"><label for="own" class="k">Escribe cualquier frase en coreano</label><input id="own" class="ko" placeholder="저는 학생이에요" autocomplete="off"></div>
+    <button class="btn ghost wide" id="ownGo" style="margin-top:10px">Usar esta frase</button>
+  </details>
+  <details class="card">
+    <summary>Probar con un archivo de audio</summary>
+    <p class="k">Por ejemplo, una nota de voz. Se califica contra la frase de arriba.</p>
+    <input type="file" id="file" accept="audio/*" aria-label="Archivo de audio" style="margin-top:8px">
+  </details>
+</main>
+
+<div class="back" id="cfg" hidden><div class="sheet">
+  <h2>Ajustes del motor</h2>
+  <div class="field"><b>Modelo</b><div class="seg" id="mSel"><button data-v="base">Rápido (~77 MB)</button><button data-v="small">Preciso (~250 MB)</button></div></div>
+  <div class="field"><b>Procesador</b><div class="seg" id="gSel"><button data-v="1">GPU (rápido, recomendado)</button><button data-v="0">CPU (lento)</button></div></div>
+  <p class="k">Con GPU califica en menos de un segundo. Si tu teléfono no la soporta, el motor cambia solo a CPU (tarda varios segundos).</p>
+  <div class="field"><label for="thr"><b>Calificación para pasar: <span id="thrV">70</span></b></label><input id="thr" type="range" min="50" max="95" step="5"></div>
+  <p class="k">Para escuchar una voz coreana natural en el iPhone: Ajustes → Accesibilidad → Contenido leído → Voces → Coreano → descarga "Yuna (Mejorada)" o "Premium".</p>
+  <button class="btn wide" id="cfgOk">Guardar</button>
+</div></div>
+
+<script type="module">
+import { AutoProcessor, WhisperForConditionalGeneration, Tensor } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- frases de práctica ---------- */
+const CATS=[
+['Saludos',`안녕하세요|annyeonghaseyo|hola
+감사합니다|gamsahamnida|gracias
+죄송합니다|joesonghamnida|lo siento
+만나서 반가워요|mannaseo bangawoyo|encantado de conocerte
+안녕히 계세요|annyeonghi gyeseyo|adiós (tú te vas)`],
+['Preséntate',`저는 학생이에요|jeoneun haksaengieyo|soy estudiante
+저는 멕시코 사람이에요|jeoneun meksiko saramieyo|soy mexicano/a
+교환학생이에요|gyohwanhaksaengieyo|soy estudiante de intercambio
+한국어를 공부해요|hangugeoreul gongbuhaeyo|estudio coreano`],
+['Comer',`이거 주세요|igeo juseyo|esto, por favor
+물 주세요|mul juseyo|agua, por favor
+계산해 주세요|gyesanhae juseyo|la cuenta, por favor
+맛있어요|masisseoyo|está rico
+아이스 아메리카노 한 잔 주세요|aiseu amerikano han jan juseyo|un americano frío, por favor`],
+['Moverse',`화장실이 어디예요?|hwajangsiri eodiyeyo?|¿dónde está el baño?
+얼마예요?|eolmayeyo?|¿cuánto cuesta?
+여기서 세워 주세요|yeogiseo sewo juseyo|pare aquí, por favor
+천천히 말해 주세요|cheoncheonhi malhae juseyo|hable más despacio, por favor`],
+['Sonidos difíciles',`가 카 까|ga ka kka|suave, con aire, tensa
+달 탈 딸|dal tal ttal|luna, máscara, hija
+불 풀 뿔|bul pul ppul|fuego, pasto, cuerno
+어 오|eo o|ㅓ abierta contra ㅗ redonda`]];
+const PH=CATS.flatMap(([c,t],ci)=>t.split('\n').map(l=>{const [ko,rom,es]=l.split('|');return {ko,rom,es,ci}}));
+
+/* ---------- ajustes ---------- */
+const LSK='hangeoreum.motor.v1';
+let C={model:'base',gpu:true,thr:70,i:0};
+try{Object.assign(C,JSON.parse(localStorage.getItem(LSK)||'{}'))}catch(e){}
+const persist=()=>{try{localStorage.setItem(LSK,JSON.stringify(C))}catch(e){}};
+let cur=PH[Math.min(C.i,PH.length-1)]||PH[0];
+
+/* ---------- voz del iPhone ---------- */
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));voice=vs.find(v=>/premium|enhanced|mejorada|고급|향상/i.test(v.name))||vs.find(v=>/yuna|유나/i.test(v.name))||vs[0]||null;$('#voiceInfo').textContent=voice?'Voz: '+voice.name:'Sin voz coreana en este dispositivo'}catch(e){}}
+if('speechSynthesis' in window){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+function say(t,slow){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='ko-KR';u.rate=slow?.55:.85;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- motor (Whisper dentro del teléfono) ---------- */
+let model=null,proc=null,tok=null,loading=false,prefixIds=null,EOT=null,DEVICE='wasm';
+async function loadEngine(){
+  if(loading||model)return;loading=true;
+  const id=C.model==='small'?'onnx-community/whisper-small':'onnx-community/whisper-base';
+  let device='wasm';
+  if(C.gpu&&navigator.gpu){try{if(await navigator.gpu.requestAdapter())device='webgpu'}catch(e){}}
+  $('#mLoad').disabled=true;$('#mBar').hidden=false;$('#mTitle').textContent='Descargando motor…';
+  const files={};
+  const progress_callback=p=>{if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let a=0,b=0;for(const k in files){a+=files[k][0];b+=files[k][1]}$('#mBarI').style.width=Math.round(a/b*100)+'%';$('#mSub').textContent=`${(a/1048576).toFixed(0)} de ${(b/1048576).toFixed(0)} MB`}};
+  const dt=d=>d==='webgpu'?{encoder_model:'fp32',decoder_model_merged:'q4'}:{encoder_model:'q8',decoder_model_merged:'q8'};
+  try{
+    proc=await AutoProcessor.from_pretrained(id,{progress_callback});
+    try{model=await WhisperForConditionalGeneration.from_pretrained(id,{dtype:dt(device),device,progress_callback})}
+    catch(e){if(device!=='webgpu')throw e;console.warn('GPU falló, uso CPU',e);device='wasm';model=await WhisperForConditionalGeneration.from_pretrained(id,{dtype:dt(device),device,progress_callback})}
+    DEVICE=device;
+    tok=proc.tokenizer;
+    const tid=t=>{const r=tok.encode(t,{add_special_tokens:false});return r.length===1?r[0]:null};
+    prefixIds=['<|startoftranscript|>','<|ko|>','<|transcribe|>','<|notimestamps|>'].map(tid);
+    EOT=tid('<|endoftext|>');
+    if(prefixIds.some(x=>x==null)||EOT==null)throw new Error('No se encontraron los tokens especiales');
+    $('#mTitle').textContent='Preparando motor…';
+    try{await teacher(await features(new Float32Array(16000)),tok.encode(' 안녕',{add_special_tokens:false}))}catch(e){console.warn('calentamiento',e)}
+    $('#mTitle').textContent='Motor listo';$('#mSub').textContent=`whisper-${C.model} · ${device==='webgpu'?'GPU':'CPU'} · funciona sin internet`;$('#mBar').hidden=true;$('#mLoad').hidden=true;
+    $('#micL').textContent='Toca y di la frase';
+    window.__engine={score,transcribe,decode16k,features};
+  }catch(e){
+    console.error(e);$('#mTitle').textContent='No se pudo cargar el motor';$('#mSub').textContent=String(e&&e.message||e);$('#mLoad').disabled=false;$('#mLoad').textContent='Reintentar';
+  }
+  loading=false;
+}
+$('#mLoad').onclick=loadEngine;
+
+const ids=a=>new Tensor('int64',BigInt64Array.from(a.map(BigInt)),[1,a.length]);
+async function features(audio){const {input_features}=await proc(audio);return input_features}
+async function transcribe(feat){
+  const out=await model.generate({inputs:feat,language:'korean',task:'transcribe',max_new_tokens:64});
+  const seq=(out.tolist?out.tolist()[0]:Array.from(out[0])).map(Number);
+  return {text:tok.decode(seq,{skip_special_tokens:true}).trim(),seq};
+}
+function logRow(data,t,V){let mx=-Infinity;const o=t*V;for(let i=0;i<V;i++){const x=data[o+i];if(x>mx)mx=x}let s=0;for(let i=0;i<V;i++)s+=Math.exp(data[o+i]-mx);return {lse:mx+Math.log(s),mx}}
+async function teacher(feat,tgt){
+  const dec=prefixIds.concat(tgt);
+  const out=await model({input_features:feat,decoder_input_ids:ids(dec)});
+  const L=out.logits,V=L.dims[2],data=L.data;
+  const per=[];
+  for(let j=0;j<=tgt.length;j++){
+    const t=prefixIds.length-1+j,next=j<tgt.length?tgt[j]:EOT;
+    if(t>=dec.length)break;
+    const {lse,mx}=logRow(data,t,V);
+    const lp=data[t*V+next]-lse,lpm=mx-lse;
+    per.push({lp,ratio:Math.exp(lp-lpm)});
+  }
+  return per;
+}
+/* tokens -> sílabas: a cada sílaba le toca el peor token que la forma */
+function syllables(tgt,per){
+  const res=[];let done='',worst=1;
+  for(let k=1;k<=tgt.length;k++){
+    worst=Math.min(worst,per[k-1].ratio);
+    const s=tok.decode(tgt.slice(0,k),{skip_special_tokens:true}).replace(/\uFFFD+$/,'');
+    if(s.length>done.length){for(const ch of s.slice(done.length))res.push({ch,ratio:worst});done=s;worst=1}
+  }
+  return res;
+}
+const hang=s=>String(s).replace(/[^\uAC00-\uD7A3]/g,'');
+function sim(a,b){a=hang(a);b=hang(b);const m=a.length,n=b.length;if(!m||!n)return 0;const d=Array.from({length:m+1},()=>new Array(n+1).fill(0));for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=a[i-1]===b[j-1]?d[i-1][j-1]+1:Math.max(d[i-1][j],d[i][j-1]);return 2*d[m][n]/(m+n)}
+async function score(audio,text){
+  const t0=performance.now();
+  const feat=await features(audio);
+  const variants=[' '+text,text];
+  let best=null;
+  for(let vi=0;vi<variants.length;vi++){
+    const tgt=tok.encode(variants[vi],{add_special_tokens:false});
+    const per=await teacher(feat,tgt);
+    const tot=per.reduce((a,p)=>a+p.lp,0)/per.length;
+    if(!best||tot>best.tot)best={v:variants[vi],tgt,per,tot};
+    if(vi===0&&per.every(p=>p.ratio>.5))break;
+  }
+  const syl=syllables(best.tgt,best.per).map(s=>({...s,sc:Math.round(100*Math.sqrt(s.ratio))}));
+  const hs=syl.filter(s=>/[\uAC00-\uD7A3]/.test(s.ch));
+  const gop=hs.length?hs.reduce((a,s)=>a+s.sc,0)/hs.length:0;
+  const eot=best.per[best.per.length-1];
+  /* "qué entendió": rápido en GPU; en CPU solo cuando falla, porque tarda varios segundos */
+  let heard='',sm=null;
+  if(DEVICE==='webgpu'||gop<C.thr){try{const free=await transcribe(feat);heard=free.text;sm=sim(heard,text)}catch(e){}}
+  const final=Math.round(sm==null?gop:.7*gop+.3*sm*100);
+  return {final,gop:Math.round(gop),sim:sm==null?null:Math.round(sm*100),syl,heard,eot:eot?Math.round(100*Math.sqrt(eot.ratio)):100,ms:Math.round(performance.now()-t0)};
+}
+
+/* ---------- audio: grabar con detección de silencio y pasar a 16 kHz ---------- */
+let AC=null,stream=null,rec=null;
+async function decode16k(buf,rate){
+  const n=Math.max(1,Math.round(buf.length*16000/rate));
+  const off=new OfflineAudioContext(1,n,16000);
+  const ab=off.createBuffer(1,buf.length,rate);ab.copyToChannel(buf,0);
+  const s=off.createBufferSource();s.buffer=ab;s.connect(off.destination);s.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+function trim(x){const w=320;let a=0,b=x.length;const rms=i=>{let s=0;const e=Math.min(i+w,x.length);for(let k=i;k<e;k++)s+=x[k]*x[k];return Math.sqrt(s/w)};let peak=0;for(let i=0;i<x.length;i+=w)peak=Math.max(peak,rms(i));const th=Math.max(.008,peak*.08);while(a<b&&rms(a)<th)a+=w;while(b>a&&rms(Math.max(0,b-w))<th)b-=w;a=Math.max(0,a-3200);b=Math.min(x.length,b+3200);return x.slice(a,b)}
+async function record(){
+  AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  if(AC.state!=='running')await AC.resume();
+  stream=stream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+  return new Promise(res=>{
+    const src=AC.createMediaStreamSource(stream),node=AC.createScriptProcessor(4096,1,1),chunks=[];
+    let started=false,silence=0,noise=0,frames=0,stopped=false;const sr=AC.sampleRate,t0=performance.now();
+    const stop=()=>{if(stopped)return;stopped=true;try{node.disconnect();src.disconnect()}catch(e){}$('#lvlI').style.width='0';rec=null;const len=chunks.reduce((a,c)=>a+c.length,0),all=new Float32Array(len);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}res({all,sr,started})};
+    node.onaudioprocess=e=>{
+      const d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));
+      let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];const r=Math.sqrt(s/d.length);frames++;
+      if(frames<=3)noise=Math.max(noise,r);
+      const th=Math.max(.012,noise*2.5);
+      $('#lvlI').style.width=Math.min(100,r*600)+'%';
+      if(r>th){started=true;silence=0}else if(started)silence+=d.length/sr;
+      if((started&&silence>1.1)||performance.now()-t0>9000)stop();
+    };
+    src.connect(node);node.connect(AC.destination);
+    rec={stop};
+  });
+}
+
+/* ---------- interfaz ---------- */
+function drawTarget(syl){
+  const hs=syl?syl.filter(x=>/[\uAC00-\uD7A3]/.test(x.ch)):[];let k=0;const out=[];
+  cur.ko.split(' ').forEach((w,wi)=>{if(wi)out.push('<span class="sp"></span>');for(const ch of w){let c='';if(syl&&/[\uAC00-\uD7A3]/.test(ch)){const s=hs[k++];if(s)c=s.sc>=C.thr?'g':s.sc>=C.thr-30?'m':'b'}out.push(`<span class="s ${c}">${esc(ch)}</span>`)}});
+  $('#tgt').innerHTML=out.join('');
+}
+function show(){
+  drawTarget(null);$('#rom').textContent=cur.rom||'';$('#es').textContent=cur.es||'';$('#res').hidden=true;
+  const i=PH.indexOf(cur);$('#pos').textContent=i>=0?`${i+1} de ${PH.length}`:'Tu frase';
+  $('#cats').innerHTML=CATS.map(([c],ci)=>`<button class="chip${cur.ci===ci?' on':''}" data-c="${ci}">${esc(c)}</button>`).join('');
+}
+$('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cur=PH.find(p=>p.ci===+b.dataset.c);C.i=PH.indexOf(cur);persist();show()};
+$('#prev').onclick=()=>{const i=Math.max(0,PH.indexOf(cur)-1);cur=PH[i];C.i=i;persist();show()};
+$('#next').onclick=()=>{const i=Math.min(PH.length-1,PH.indexOf(cur)+1);cur=PH[i];C.i=i;persist();show()};
+$('#play').onclick=()=>say(cur.ko);$('#slow').onclick=()=>say(cur.ko,true);
+$('#ownGo').onclick=()=>{const t=$('#own').value.trim();if(!/[\uAC00-\uD7A3]/.test(t))return;cur={ko:t,rom:'',es:'',ci:-1};show()};
+
+async function judge(audio16){
+  $('#mic').classList.add('busy');$('#micL').textContent='Calificando…';
+  try{
+    const a=trim(audio16);
+    if(a.length<16000*.25){$('#micL').textContent='No te escuché bien. Acércate y repite.';return null}
+    const r=await score(a,cur.ko);
+    drawTarget(r.syl);
+    const hs=r.syl.filter(s=>/[\uAC00-\uD7A3]/.test(s.ch));
+    const pass=r.final>=C.thr&&!hs.some(s=>s.sc<C.thr-30);
+    const n=$('#score');n.textContent=r.final;n.className='n '+(pass?'g':r.final>=C.thr-15?'m':'b');
+    $('#verdict').textContent=pass?'¡Bien dicho!':r.final>=C.thr-15?'Casi: corrige lo amarillo y rojo':'Otra vez, más despacio y claro';
+    $('#detail').textContent=`Sonidos ${r.gop}${r.sim==null?'':' · coincidencia '+r.sim} · ${(r.ms/1000).toFixed(1)} s`;
+    $('#heard').textContent=r.heard?'El motor entendió: '+r.heard:'';
+    const bad=hs.filter(s=>s.sc<C.thr-30).map(s=>s.ch);
+    $('#tips').textContent=bad.length?'Escucha otra vez y fíjate en: '+bad.join(', '):r.eot<40?'Parece que dijiste algo de más o te faltó el final.':'';
+    $('#res').hidden=false;$('#micL').textContent=pass?'Toca para repetir o pasa a la siguiente':'Toca y repite';
+    return {...r,pass};
+  }catch(e){console.error(e);$('#micL').textContent='Error: '+(e&&e.message||e);return {error:String(e&&e.stack||e)}}
+  finally{$('#mic').classList.remove('busy')}
+}
+$('#mic').onclick=async()=>{
+  if(!model){loadEngine();return}
+  if($('#mic').classList.contains('busy'))return;
+  if(rec){rec.stop();return}
+  try{speechSynthesis.cancel()}catch(e){}
+  $('#mic').classList.add('on');$('#micL').textContent='Te escucho… (para solo cuando te callas)';
+  let r;try{r=await record()}catch(e){$('#mic').classList.remove('on');$('#micL').textContent='Sin micrófono: '+(e&&e.message||e);return}
+  $('#mic').classList.remove('on');
+  if(!r.started){$('#micL').textContent='No te escuché. Toca y habla más fuerte.';return}
+  judge(await decode16k(r.all,r.sr));
+};
+async function judgeBuffer(arr){
+  AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  const b=await AC.decodeAudioData(arr);
+  return judge(await decode16k(b.getChannelData(0),b.sampleRate));
+}
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!model){await loadEngine();if(!model)return}judgeBuffer(await f.arrayBuffer())};
+
+/* ---------- ajustes ---------- */
+$('#gear').onclick=()=>{$$('#mSel button').forEach(b=>b.classList.toggle('on',b.dataset.v===C.model));$$('#gSel button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===!!C.gpu));$('#thr').value=C.thr;$('#thrV').textContent=C.thr;$('#cfg').hidden=false};
+$('#mSel').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#mSel button').forEach(x=>x.classList.toggle('on',x===b))};
+$('#gSel').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#gSel button').forEach(x=>x.classList.toggle('on',x===b))};
+$('#thr').oninput=()=>$('#thrV').textContent=$('#thr').value;
+$('#cfgOk').onclick=()=>{const m=$('#mSel .on').dataset.v,g=$('#gSel .on').dataset.v==='1';const changed=m!==C.model||g!==C.gpu;C.model=m;C.gpu=g;C.thr=+$('#thr').value;persist();$('#cfg').hidden=true;if(changed&&model){location.reload();return}show()};
+$('#cfg').onclick=e=>{if(e.target.id==='cfg')$('#cfg').hidden=true};
+
+show();
+window.__test={setPhrase:t=>{cur={ko:t,rom:'',es:'',ci:-1};show()},judgeBuffer,load:loadEngine};
+}
+</script>
+</body>
+</html>
